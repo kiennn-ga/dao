@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi" class="h-full">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}Expense Tracker{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              brand: { DEFAULT: "#38bdf8" },
+              income: "#22c55e",
+              expense: "#f472b6",
+            },
+            boxShadow: {
+              glow: "0 0 40px rgba(56, 189, 248, 0.16)",
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      .theme-light {
+        background-color: #f8fafc;
+        color: #0f172a;
+      }
+      .theme-light .bg-slate-950 { background-color: #e2e8f0; }
+      .theme-light .bg-slate-900 { background-color: #cbd5e1; }
+      .theme-light .text-slate-100 { color: #0f172a; }
+      .theme-light .text-slate-400 { color: #475569; }
+      .theme-light .text-slate-500 { color: #64748b; }
+      .theme-light .border-slate-800 { border-color: #cbd5e1; }
+      .theme-light .bg-slate-800 { background-color: #e2e8f0; }
+      .theme-light .bg-slate-950/80 { background-color: rgba(226, 232, 240, 0.8); }
+      .sparkle {
+        animation: sparkle 1.5s ease-in-out infinite;
+      }
+      @keyframes sparkle {
+        0%, 100% { transform: translateY(0); opacity: 1; }
+        50% { transform: translateY(-4px); opacity: 0.9; }
+      }
+      .slide-up {
+        animation: slideUp 0.35s ease forwards;
+      }
+      @keyframes slideUp {
+        from { opacity: 0; transform: translateY(12px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .fade-in {
+        animation: fadeIn 0.3s ease-out forwards;
+      }
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px) scale(0.98); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      .float-bubble {
+        animation: floatBubble 4s ease-in-out infinite;
+      }
+      @keyframes floatBubble {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-4px); }
+      }
+    </style>
+  </head>
+  <body id="pageRoot" class="h-full bg-slate-950 text-slate-100">
+    <div class="min-h-screen bg-slate-950 text-slate-100 theme-transition transition-colors duration-300">
+      <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-20">
+        <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4">
+          <div>
+            <a href="{{ url_for('dashboard') if user else url_for('index') }}" class="text-xl font-semibold tracking-tight">
+              <span class="text-brand">Expense</span> Tracker
+            </a>
+            <p class="text-sm text-slate-400">Quản lý thu chi thông minh, có backend và biểu đồ.</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <button id="themeToggle" type="button" class="rounded-2xl border border-slate-700 bg-slate-900 px-4 py-2 text-sm transition hover:border-brand hover:text-brand">Giao diện</button>
+            {% if user %}
+            <form action="{{ url_for('logout') }}" method="get" class="inline">
+              <button type="submit" class="rounded-2xl border border-slate-700 bg-slate-900 px-4 py-2 text-sm transition hover:border-rose-400 hover:text-rose-300">Đăng xuất</button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+      </header>
+
+      <main class="mx-auto max-w-6xl px-4 py-8">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="space-y-3 mb-6">
+          {% for category, message in messages %}
+          <div class="rounded-2xl px-4 py-3 text-sm {% if category == 'success' %}bg-emerald-500/10 text-emerald-300 border border-emerald-400/20{% elif category == 'error' %}bg-rose-500/10 text-rose-300 border border-rose-400/20{% else %}bg-slate-800 text-slate-100 border border-slate-700{% endif %}">{{ message }}</div>
+          {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+
+    <script>
+      const themeToggle = document.getElementById('themeToggle');
+      const pageRoot = document.getElementById('pageRoot');
+      const currentTheme = localStorage.getItem('expense-theme');
+      if (currentTheme === 'light') {
+        pageRoot.classList.add('theme-light');
+      }
+      themeToggle?.addEventListener('click', () => {
+        pageRoot.classList.toggle('theme-light');
+        const theme = pageRoot.classList.contains('theme-light') ? 'light' : 'dark';
+        localStorage.setItem('expense-theme', theme);
+      });
+    </script>
+    {% block script %}{% endblock %}
+  </body>
+</html>

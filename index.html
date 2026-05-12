@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="vi" class="h-full">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Expense Tracker · Đăng ký / Đăng nhập</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              brand: { DEFAULT: "#38bdf8" },
+              income: "#22c55e",
+              expense: "#f472b6",
+            },
+            boxShadow: { glow: "0 0 40px rgba(56, 189, 248, 0.18)" },
+          },
+        },
+      };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      .sparkle {
+        animation: sparkle 1.5s ease-in-out infinite;
+      }
+      @keyframes sparkle {
+        0%, 100% { transform: translateY(0) scale(1); opacity: 1; }
+        50% { transform: translateY(-6px) scale(1.05); opacity: 0.75; }
+      }
+      .slide-up {
+        animation: slideUp 0.4s ease forwards;
+      }
+      @keyframes slideUp {
+        from { opacity: 0; transform: translateY(14px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .pulse-border {
+        animation: borderPulse 2.5s ease-in-out infinite;
+      }
+      @keyframes borderPulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.18); }
+        50% { box-shadow: 0 0 0 14px rgba(56, 189, 248, 0); }
+      }
+    </style>
+  </head>
+  <body class="h-full bg-slate-950 text-slate-100">
+    <main class="mx-auto max-w-6xl px-4 py-8">
+      <div class="flex flex-col gap-4">
+        <header class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-3xl border border-slate-800 bg-slate-900/95 p-6 shadow-glow">
+          <div>
+            <p class="text-sm uppercase tracking-[0.3em] text-slate-400">Expense Tracker</p>
+            <h1 class="text-4xl font-semibold text-white">Quản lý thu chi sinh động</h1>
+            <p class="mt-2 max-w-2xl text-slate-400">Đăng ký, đăng nhập và lưu lại nguồn thu / chi để theo dõi tài chính cá nhân.</p>
+          </div>
+          <div class="rounded-3xl bg-slate-800 px-5 py-4 text-right shadow-[0_25px_75px_rgba(15,23,42,0.45)]">
+            <p class="text-sm uppercase tracking-[0.3em] text-slate-500">Balance</p>
+            <p id="headerBalance" class="mt-2 text-3xl font-bold text-brand">$0.00</p>
+            <p id="headerStatus" class="mt-1 text-sm text-slate-400">Chưa đăng nhập</p>
+          </div>
+        </header>
+
+        <section id="authSection" class="grid gap-6 lg:grid-cols-2">
+          <div class="rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-sm">
+            <div class="mb-5 flex items-center gap-3">
+              <div class="rounded-2xl bg-brand/15 p-3 text-brand">
+                <span class="text-2xl">👤</span>
+              </div>
+              <div>
+                <h2 class="text-xl font-semibold">Đăng ký</h2>
+                <p class="text-slate-400 text-sm">Tạo tài khoản để bắt đầu lưu dữ liệu.</p>
+              </div>
+            </div>
+            <form id="registerForm" class="space-y-4">
+              <label class="block text-sm text-slate-300">
+                Tên người dùng
+                <input id="registerUsername" required placeholder="username"
+                  class="mt-2 w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-slate-100 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20" />
+              </label>
+              <label class="block text-sm text-slate-300">
+                Mật khẩu
+                <input id="registerPassword" type="password" required placeholder="••••••"
+                  class="mt-2 w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-slate-100 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20" />
+              </label>
+              <button type="submit" class="w-full rounded-2xl bg-brand px-4 py-3 text-slate-950 font-semibold transition hover:bg-brand/90">Đăng ký</button>
+            </form>
+          </div>
+
+          <div class="rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-sm">
+            <div class="mb-5 flex items-center gap-3">
+              <div class="rounded-2xl bg-slate-800 p-3 text-slate-100">
+                <span class="text-2xl">🔐</span>
+              </div>
+              <div>
+                <h2 class="text-xl font-semibold">Đăng nhập</h2>
+                <p class="text-slate-400 text-sm">Chỉ sau khi đăng nhập, bạn mới vào được Dashboard.</p>
+              </div>
+            </div>
+            <form id="loginForm" class="space-y-4">
+              <label class="block text-sm text-slate-300">
+                Tên người dùng
+                <input id="loginUsername" required placeholder="username"
+                  class="mt-2 w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-slate-100 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20" />
+              </label>
+              <label class="block text-sm text-slate-300">
+                Mật khẩu
+                <input id="loginPassword" type="password" required placeholder="••••••"
+                  class="mt-2 w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-slate-100 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20" />
+              </label>
+              <button type="submit" class="w-full rounded-2xl bg-slate-700 px-4 py-3 text-white transition hover:bg-slate-600">Đăng nhập</button>
+            </form>
+          </div>
+        </section>
+
+        <section id="dashboard" class="hidden space-y-6">
+          <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <p class="text-sm uppercase tracking-[0.3em] text-slate-500">Dashboard</p>
+              <h2 class="text-3xl font-semibold">Chào mừng, <span id="userLabel">Người dùng</span></h2>
+              <p class="mt-2 text-slate-400">Quản lý dữ liệu thu chi, nguồn tăng giảm và xem biểu đồ tiến trình.</p>
+            </div>
+            <button id="logoutButton" class="self-start rounded-2xl border border-slate-700 bg-slate-900 px-5 py-3 text-slate-100 transition hover:border-brand hover:text-brand">Đăng xuất</button>
+          </div>
+
+          <div class="grid gap-4 lg:grid-cols-3">
+            <article class="rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-6 shadow-glow transition hover:-translate-y-1">
+              <p class="text-sm uppercase tracking-[0.3em] text-slate-500">Số dư hiện tại</p>
+              <p id="balanceValue" class="mt-4 text-4xl font-semibold text-brand">$0.00</p>
+              <p class="mt-2 text-slate-400">Tổng thu trừ chi một cách trực quan.</p>
+            </article>
+            <article class="rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-sm">
+              <p class="text-sm uppercase tracking-[0.3em] text-slate-500">Thu nhập</p>
+              <p id="incomeValue" class="mt-4 text-3xl font-semibold text-income">$0.00</p>
+              <p class="mt-2 text-slate-400">Tổng nguồn tăng trong chu kỳ.</p>
+            </article>
+            <article class="rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-sm">
+              <p class="text-sm uppercase tracking-[0.3em] text-slate-500">Chi tiêu</p>
+              <p id="expenseValue" class="mt-4 text-3xl font-semibold text-expense">$0.00</p>
+              <p class="mt-2 text-slate-400">Tổng nguồn giảm đang được theo dõi.</p>
+            </article>
+          </div>
+
+          <section class="rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-sm">
+            <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <h3 class="text-xl font-semibold">Cập nhật nhanh</h3>
+                <p class="text-slate-400">Điều chỉnh số dư, thêm thu nhập/chi tiêu ngay trong dashboard.</p>
+              </div>
+              <div class="rounded-2xl bg-slate-800 px-4 py-3 text-slate-300">Cập nhật trực tiếp và biểu đồ sẽ thay đổi mượt mà.</div>
+            </div>
+            <div class="mt-6 grid gap-4 lg:grid-cols-3">
+              <label class="block text-sm text-slate-300">
+                Số dư ban đầu
+                <input id="startingBalanceInput" type="number" step="0.01" min="0" value="0"
+                  class="mt-2 w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-slate-100 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20" />
+              </label>
+              <button id="startingBalanceSave" class="rounded-2xl bg-brand px-5 py-3 text-slate-950 font-semibold transition hover:bg-brand/90">Lưu số dư</button>
+              <div class="grid gap-4 lg:grid-cols-2">
+                <label class="block text-sm text-slate-300">
+                  Thu nhập nhanh
+                  <input id="quickIncomeAmount" type="number" step="0.01" min="0.01" placeholder="Số tiền"
+                    class="mt-2 w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-slate-100 outline-none focus:border-income focus:ring-2 focus:ring-income/20" />
+                </label>
+                <label class="block text-sm text-slate-300">
+                  Nguồn thu
+                  <input id="quickIncomeSource" placeholder="Ví lương, Tiền thưởng"
+                    class="mt-2 w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-slate-100 outline-none focus:border-income focus:ring-2 focus:ring-income/20" />
+                </label>
+                <button id="quickIncomeButton" class="lg:col-span-2 rounded-2xl bg-income px-5 py-3 text-slate-950 font-semibold transition hover:bg-income/90">Thêm thu nhập</button>
+              </div>
+            </div>
+            <div class="mt-6 grid gap-4 lg:grid-cols-3">
+              <label class="block text-sm text-slate-300">
+                Chi tiêu nhanh
+                <input id="quickExpenseAmount" type="number" step="0.01" min="0.01" placeholder="Số tiền"
+                  class="mt-2 w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-slate-100 outline-none focus:border-expense focus:ring-2 focus:ring-expense/20" />
+              </label>
+              <label class="block text-sm text-slate-300">
+                Nguồn chi
+                <input id="quickExpenseSource" placeholder="Ăn uống, Mua sắm"
+                  class="mt-2 w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-slate-100 outline-none focus:border-expense focus:ring-2 focus:ring-expense/20" />
+              </label>
+              <button id="quickExpenseButton" class="lg:col-span-2 rounded-2xl bg-expense px-5 py-3 text-slate-950 font-semibold transition hover:bg-expense/90">Thêm chi tiêu</button>
+            </div>
+          </section>
+
+          <section class="rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-sm">
+            <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <h3 class="text-xl font-semibold">Thêm giao dịch mới</h3>
+                <p class="text-slate-400">Ghi nguồn, số tiền và phân loại thu/chi.</p>
+              </div>
+              <div class="rounded-2xl bg-slate-800 px-4 py-3 text-slate-300">Dữ liệu lưu trên trình duyệt mỗi khi bạn đăng nhập lại.</div>
+            </div>
+            <form id="transactionForm" class="mt-6 grid gap-4 lg:grid-cols-3">
+              <label class="block text-sm text-slate-300">
+                Nguồn
+                <input id="transactionSource" required placeholder="Ví lương, Quà, Tiền điện"
+                  class="mt-2 w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-slate-100 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20" />
+              </label>
+              <label class="block text-sm text-slate-300">
+                Số tiền
+                <input id="transactionAmount" required type="number" step="0.01" min="0.01" placeholder="100.00"
+                  class="mt-2 w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-slate-100 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20" />
+              </label>
+              <label class="block text-sm text-slate-300">
+                Ngày
+                <input id="transactionDate" required type="date"
+                  class="mt-2 w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-slate-100 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20" />
+              </label>
+              <label class="block text-sm text-slate-300">
+                Loại
+                <select id="transactionType"
+                  class="mt-2 w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-slate-100 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20">
+                  <option value="income">Thu nhập</option>
+                  <option value="expense">Chi tiêu</option>
+                </select>
+              </label>
+              <label class="block text-sm text-slate-300">
+                Danh mục
+                <select id="transactionCategory"
+                  class="mt-2 w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-slate-100 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20">
+                  <option>Salary</option>
+                  <option>Gift</option>
+                  <option>Food</option>
+                  <option>Transport</option>
+                  <option>Rent</option>
+                  <option>Utilities</option>
+                  <option>Other</option>
+                </select>
+              </label>
+              <button type="submit" class="lg:col-span-3 rounded-2xl bg-brand px-5 py-3 text-slate-950 font-semibold transition hover:bg-brand/90">Lưu giao dịch</button>
+            </form>
+          </section>
+
+          <section class="grid gap-4 lg:grid-cols-[1.3fr_0.7fr]">
+            <div class="rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-sm">
+              <div class="flex items-center justify-between gap-4">
+                <div>
+                  <p class="text-sm uppercase tracking-[0.3em] text-slate-500">Nội dung thu/chi</p>
+                  <h3 class="mt-2 text-2xl font-semibold">Bảng giao dịch</h3>
+                </div>
+                <button id="clearButton" class="rounded-2xl border border-slate-700 bg-slate-800 px-4 py-2 text-slate-200 transition hover:border-expense hover:text-expense">Xóa toàn bộ</button>
+              </div>
+              <div class="mt-6 overflow-x-auto">
+                <table class="w-full text-sm text-left text-slate-200">
+                  <thead class="text-slate-400 border-b border-slate-800">
+                    <tr>
+                      <th class="px-3 py-3">Ngày</th>
+                      <th class="px-3 py-3">Nguồn</th>
+                      <th class="px-3 py-3">Danh mục</th>
+                      <th class="px-3 py-3 text-right">Số tiền</th>
+                      <th class="px-3 py-3"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="transactionTable" class="divide-y divide-slate-800"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-sm">
+              <p class="text-sm uppercase tracking-[0.3em] text-slate-500">Xu hướng</p>
+              <div class="mt-4 space-y-4">
+                <div class="rounded-3xl bg-slate-950/80 p-4 text-slate-300">
+                  <p class="text-sm text-slate-400">Nguồn tăng (Thu nhập)</p>
+                  <p id="incomeSources" class="mt-3 text-xl font-semibold text-income">0 nguồn</p>
+                </div>
+                <div class="rounded-3xl bg-slate-950/80 p-4 text-slate-300">
+                  <p class="text-sm text-slate-400">Nguồn giảm (Chi tiêu)</p>
+                  <p id="expenseSources" class="mt-3 text-xl font-semibold text-expense">0 nguồn</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="grid gap-4 lg:grid-cols-2">
+            <div class="rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-sm">
+              <h3 class="text-lg font-semibold mb-3">Theo danh mục</h3>
+              <canvas id="categoryChart" height="240"></canvas>
+            </div>
+            <div class="rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-sm">
+              <h3 class="text-lg font-semibold mb-3">Theo thời gian</h3>
+              <canvas id="dailyChart" height="240"></canvas>
+            </div>
+          </section>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      const STORAGE_USERS = "expenseTrackerUsers";
+      const STORAGE_CURRENT = "expenseTrackerCurrentUser";
+      const DEFAULT_DATA = [
+        { source: "Lương", amount: 1200, date: new Date().toISOString().slice(0, 10), type: "income", category: "Salary" },
+        { source: "Ăn uống", amount: 85.5, date: new Date().toISOString().slice(0, 10), type: "expense", category: "Food" },
+      ];
+
+      const registerForm = document.getElementById("registerForm");
+      const loginForm = document.getElementById("loginForm");
+      const authSection = document.getElementById("authSection");
+      const dashboard = document.getElementById("dashboard");
+      const userLabel = document.getElementById("userLabel");
+      const headerStatus = document.getElementById("headerStatus");
+      const headerBalance = document.getElementById("headerBalance");
+      const balanceValue = document.getElementById("balanceValue");
+      const incomeValue = document.getElementById("incomeValue");
+      const expenseValue = document.getElementById("expenseValue");
+      const incomeSources = document.getElementById("incomeSources");
+      const expenseSources = document.getElementById("expenseSources");
+      const transactionForm = document.getElementById("transactionForm");
+      const transactionTable = document.getElementById("transactionTable");
+      const clearButton = document.getElementById("clearButton");
+      const logoutButton = document.getElementById("logoutButton");
+      const transactionDate = document.getElementById("transactionDate");
+      const transactionSource = document.getElementById("transactionSource");
+      const transactionAmount = document.getElementById("transactionAmount");
+      const transactionType = document.getElementById("transactionType");
+      const transactionCategory = document.getElementById("transactionCategory");
+      const startingBalanceInput = document.getElementById("startingBalanceInput");
+      const startingBalanceSave = document.getElementById("startingBalanceSave");
+      const quickIncomeAmount = document.getElementById("quickIncomeAmount");
+      const quickIncomeSource = document.getElementById("quickIncomeSource");
+      const quickIncomeButton = document.getElementById("quickIncomeButton");
+      const quickExpenseAmount = document.getElementById("quickExpenseAmount");
+      const quickExpenseSource = document.getElementById("quickExpenseSource");
+      const quickExpenseButton = document.getElementById("quickExpenseButton");
+      let users = {};
+      let currentUser = null;
+      let categoryChart, dailyChart;
+
+      function loadUsers() {
+        users = JSON.parse(localStorage.getItem(STORAGE_USERS) || "{}") || {};
+      }
+
+      function saveUsers() {
+        localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
+      }
+
+      function loginUser(username) {
+        currentUser = username;
+        localStorage.setItem(STORAGE_CURRENT, username);
+      }
+
+      function logoutUser() {
+        currentUser = null;
+        localStorage.removeItem(STORAGE_CURRENT);
+      }
+
+      function getTransactions() {
+        return users[currentUser]?.transactions || [];
+      }
+
+      function saveTransactions(transactions) {
+        if (!users[currentUser]) return;
+        users[currentUser].transactions = transactions;
+        saveUsers();
+      }
+
+      function showMessage(message, type = "success") {
+        const existing = document.getElementById("flashMessage");
+        if (existing) existing.remove();
+        const banner = document.createElement("div");
+        banner.id = "flashMessage";
+        banner.className = `rounded-2xl px-4 py-3 text-sm ${type === "success" ? "bg-emerald-500/10 text-emerald-300 border border-emerald-400/20" : "bg-rose-500/10 text-rose-300 border border-rose-400/20"}`;
+        banner.textContent = message;
+        document.querySelector("main > div").prepend(banner);
+        setTimeout(() => banner.remove(), 3500);
+      }
+
+      function updateDashboard() {
+        const txs = getTransactions();
+        const baseBalance = users[currentUser]?.startingBalance || 0;
+        const totalBalance = baseBalance + txs.reduce((sum, tx) => tx.type === "income" ? sum + tx.amount : sum - tx.amount, 0);
+        const totalIncome = txs.filter(tx => tx.type === "income").reduce((sum, tx) => sum + tx.amount, 0);
+        const totalExpense = txs.filter(tx => tx.type === "expense").reduce((sum, tx) => sum + tx.amount, 0);
+        const incomes = [...new Set(txs.filter(tx => tx.type === "income").map(tx => tx.source))].length;
+        const expenses = [...new Set(txs.filter(tx => tx.type === "expense").map(tx => tx.source))].length;
+        const format = value => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
+
+        headerBalance.textContent = format(totalBalance);
+        balanceValue.textContent = format(totalBalance);
+        incomeValue.textContent = format(totalIncome);
+        expenseValue.textContent = format(totalExpense);
+        incomeSources.textContent = `${incomes} nguồn tăng`;
+        expenseSources.textContent = `${expenses} nguồn giảm`;
+        headerStatus.textContent = `Đăng nhập với ${currentUser}`;
+        userLabel.textContent = currentUser;
+
+        renderTable(txs);
+        renderCharts(txs);
+      }
+
+      function renderTable(transactions) {
+        transactionTable.innerHTML = "";
+        if (!transactions.length) {
+          const empty = document.createElement("tr");
+          empty.innerHTML = `<td colspan=5 class='px-3 py-6 text-center text-slate-500'>Chưa có giao dịch nào. Thêm ngay để bắt đầu.</td>`;
+          transactionTable.appendChild(empty);
+          return;
+        }
+        transactions.slice().reverse().forEach((tx, reversedIndex) => {
+          const actualIndex = transactions.length - reversedIndex - 1;
+          const row = document.createElement("tr");
+          row.className = "slide-up border-b border-slate-800";
+          row.innerHTML = `
+            <td class="px-3 py-3 text-slate-300">${tx.date}</td>
+            <td class="px-3 py-3 text-slate-100">${tx.source}</td>
+            <td class="px-3 py-3 text-slate-400">${tx.category}</td>
+            <td class="px-3 py-3 text-right font-semibold ${tx.type === "income" ? "text-income" : "text-expense"}">${tx.type === "income" ? "+" : "-"}${new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(tx.amount)}</td>
+            <td class="px-3 py-3 text-right">
+              <button data-index="${actualIndex}" class="deleteBtn rounded-2xl border border-slate-700 px-3 py-1 text-xs text-slate-300 transition hover:bg-rose-500/10 hover:text-rose-200">Xóa</button>
+            </td>
+          `;
+          transactionTable.appendChild(row);
+        });
+
+        document.querySelectorAll(".deleteBtn").forEach(button => {
+          button.addEventListener("click", event => {
+            const index = Number(event.currentTarget.dataset.index);
+            const txs = getTransactions();
+            txs.splice(index, 1);
+            saveTransactions(txs);
+            updateDashboard();
+            showMessage("Đã xóa giao dịch", "success");
+          });
+        });
+      }
+
+      function renderCharts(transactions) {
+        const categories = [...new Set(transactions.map(tx => tx.category))];
+        const categoryAmounts = categories.map(category => transactions.filter(tx => tx.category === category).reduce((sum, tx) => sum + tx.amount, 0));
+        const days = [...new Set(transactions.map(tx => tx.date))].sort();
+        const dailyBalance = days.map(day => transactions.filter(tx => tx.date <= day).reduce((sum, tx) => sum + (tx.type === "income" ? tx.amount : -tx.amount), 0));
+
+        if (categoryChart) categoryChart.destroy();
+        if (dailyChart) dailyChart.destroy();
+
+        const categoryCtx = document.getElementById("categoryChart").getContext("2d");
+        categoryChart = new Chart(categoryCtx, {
+          type: "doughnut",
+          data: {
+            labels: categories,
+            datasets: [{
+              data: categoryAmounts,
+              backgroundColor: ["#22c55e", "#38bdf8", "#f97316", "#f43f5e", "#a855f7", "#38bdf8", "#64748b"],
+              borderColor: "#0f172a",
+              borderWidth: 2,
+              hoverOffset: 16,
+            }],
+          },
+          options: {
+            animation: { duration: 1200, easing: "easeOutQuart" },
+            plugins: { legend: { labels: { color: "#cbd5e1" } } },
+            layout: { padding: 16 },
+          },
+        });
+
+        const dailyCtx = document.getElementById("dailyChart").getContext("2d");
+        dailyChart = new Chart(dailyCtx, {
+          type: "line",
+          data: {
+            labels: days,
+            datasets: [{
+              label: "Saldo",
+              data: dailyBalance,
+              borderColor: "#38bdf8",
+              backgroundColor: "rgba(56,189,248,0.18)",
+              tension: 0.35,
+              fill: true,
+              pointRadius: 6,
+              pointHoverRadius: 8,
+              pointBackgroundColor: "#ffffff",
+              pointBorderColor: "#38bdf8",
+              pointBorderWidth: 2,
+              borderWidth: 3,
+            }],
+          },
+          options: {
+            animation: { duration: 1200, easing: "easeOutQuart" },
+            scales: {
+              x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.18)" } },
+              y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.18)" } },
+            },
+            plugins: { legend: { display: false } },
+          },
+        });
+      }
+
+      function showDashboard() {
+        authSection.classList.add("hidden");
+        dashboard.classList.remove("hidden");
+        startingBalanceInput.value = users[currentUser]?.startingBalance ?? 0;
+        updateDashboard();
+      }
+
+      function initialize() {
+        loadUsers();
+        const storedUser = localStorage.getItem(STORAGE_CURRENT);
+        if (storedUser && users[storedUser]) {
+          loginUser(storedUser);
+          showDashboard();
+        }
+        transactionDate.value = new Date().toISOString().slice(0, 10);
+
+        registerForm.addEventListener("submit", event => {
+          event.preventDefault();
+          const username = document.getElementById("registerUsername").value.trim();
+          const password = document.getElementById("registerPassword").value.trim();
+          if (!username || !password) return;
+          if (users[username]) {
+            showMessage("Tên người dùng đã tồn tại", "error");
+            return;
+          }
+          users[username] = { password, startingBalance: 0, transactions: DEFAULT_DATA };
+          saveUsers();
+          showMessage("Đăng ký thành công! Bạn có thể đăng nhập ngay.", "success");
+          registerForm.reset();
+          transactionDate.value = new Date().toISOString().slice(0, 10);
+        });
+
+        loginForm.addEventListener("submit", event => {
+          event.preventDefault();
+          const username = document.getElementById("loginUsername").value.trim();
+          const password = document.getElementById("loginPassword").value.trim();
+          if (!username || !password) return;
+          if (!users[username] || users[username].password !== password) {
+            showMessage("Tên đăng nhập hoặc mật khẩu không đúng", "error");
+            return;
+          }
+          loginUser(username);
+          showMessage("Đăng nhập thành công!", "success");
+          showDashboard();
+          loginForm.reset();
+        });
+
+        transactionForm.addEventListener("submit", event => {
+          event.preventDefault();
+          const source = transactionSource.value.trim();
+          const amount = Number(transactionAmount.value);
+          const date = transactionDate.value;
+          const type = transactionType.value;
+          const category = transactionCategory.value;
+          if (!source || !amount || !date) return;
+          const txs = getTransactions();
+          txs.push({ source, amount, date, type, category });
+          saveTransactions(txs);
+          updateDashboard();
+          showMessage("Đã lưu giao dịch mới", "success");
+          transactionForm.reset();
+          transactionDate.value = new Date().toISOString().slice(0, 10);
+          transactionSource.focus();
+        });
+
+        startingBalanceSave.addEventListener("click", () => {
+          const value = Number(startingBalanceInput.value);
+          if (Number.isNaN(value) || value < 0) return showMessage("Số dư phải là số không âm", "error");
+          users[currentUser].startingBalance = value;
+          saveUsers();
+          updateDashboard();
+          showMessage("Đã cập nhật số dư ban đầu", "success");
+        });
+
+        quickIncomeButton.addEventListener("click", () => {
+          const amount = Number(quickIncomeAmount.value);
+          const source = quickIncomeSource.value.trim() || "Thu nhập nhanh";
+          if (!amount || amount <= 0) return showMessage("Nhập số tiền thu nhập hợp lệ", "error");
+          const txs = getTransactions();
+          txs.push({ source, amount, date: new Date().toISOString().slice(0, 10), type: "income", category: "Quick" });
+          saveTransactions(txs);
+          updateDashboard();
+          showMessage("Đã thêm thu nhập nhanh", "success");
+          quickIncomeAmount.value = "";
+          quickIncomeSource.value = "";
+        });
+
+        quickExpenseButton.addEventListener("click", () => {
+          const amount = Number(quickExpenseAmount.value);
+          const source = quickExpenseSource.value.trim() || "Chi tiêu nhanh";
+          if (!amount || amount <= 0) return showMessage("Nhập số tiền chi tiêu hợp lệ", "error");
+          const txs = getTransactions();
+          txs.push({ source, amount, date: new Date().toISOString().slice(0, 10), type: "expense", category: "Quick" });
+          saveTransactions(txs);
+          updateDashboard();
+          showMessage("Đã thêm chi tiêu nhanh", "success");
+          quickExpenseAmount.value = "";
+          quickExpenseSource.value = "";
+        });
+
+        clearButton.addEventListener("click", () => {
+          if (!confirm("Bạn có chắc muốn xóa toàn bộ giao dịch?")) return;
+          saveTransactions([]);
+          updateDashboard();
+          showMessage("Đã xóa toàn bộ giao dịch", "success");
+        });
+
+        logoutButton.addEventListener("click", () => {
+          logoutUser();
+          authSection.classList.remove("hidden");
+          dashboard.classList.add("hidden");
+          headerStatus.textContent = "Chưa đăng nhập";
+          headerBalance.textContent = "$0.00";
+          balanceValue.textContent = "$0.00";
+          incomeValue.textContent = "$0.00";
+          expenseValue.textContent = "$0.00";
+          userLabel.textContent = "Người dùng";
+          transactionTable.innerHTML = "";
+          if (categoryChart) categoryChart.destroy();
+          if (dailyChart) dailyChart.destroy();
+          showMessage("Đã đăng xuất", "success");
+        });
+      }
+
+      initialize();
+    </script>
+  </body>
+</html>

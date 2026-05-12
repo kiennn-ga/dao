@@ -1,0 +1,354 @@
+import os
+import sqlite3
+import json
+from datetime import datetime
+from flask import (
+    Flask,
+    render_template,
+    request,
+    redirect,
+    url_for,
+    session,
+    flash,
+    g,
+)
+from werkzeug.security import generate_password_hash, check_password_hash
+
+BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+DATABASE_PATH = os.path.join(BASE_DIR, "data.db")
+SECRET_KEY = os.environ.get("FLASK_SECRET_KEY", "expense-tracker-secret")
+
+app = Flask(__name__, template_folder="templates", static_folder="static")
+app.config.update({
+    "SECRET_KEY": SECRET_KEY,
+    "DATABASE": DATABASE_PATH,
+})
+
+
+def get_db():
+    db = getattr(g, "db", None)
+    if db is None:
+        db = sqlite3.connect(app.config["DATABASE"], detect_types=sqlite3.PARSE_DECLTYPES)
+        db.row_factory = sqlite3.Row
+        g.db = db
+    return db
+
+
+def close_db(e=None):
+    db = getattr(g, "db", None)
+    if db is not None:
+        db.close()
+
+
+app.teardown_appcontext(close_db)
+
+
+def init_db():
+    db = get_db()
+    db.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT UNIQUE NOT NULL,
+            password TEXT NOT NULL,
+            starting_balance REAL NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS transactions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            source TEXT NOT NULL,
+            amount REAL NOT NULL,
+            date TEXT NOT NULL,
+            type TEXT NOT NULL CHECK(type IN ('income', 'expense')),
+            category TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(user_id) REFERENCES users(id)
+        );
+        """
+    )
+    db.commit()
+
+
+with app.app_context():
+    init_db()
+
+
+def query_db(query, args=(), one=False):
+    db = get_db()
+    cur = db.execute(query, args)
+    rv = cur.fetchall()
+    cur.close()
+    return (rv[0] if rv else None) if one else rv
+
+
+def get_user_by_username(username):
+    return query_db("SELECT * FROM users WHERE username = ?", (username,), one=True)
+
+
+def get_user_by_id(user_id):
+    return query_db("SELECT * FROM users WHERE id = ?", (user_id,), one=True)
+
+
+def get_current_user():
+    user_id = session.get("user_id")
+    if not user_id:
+        return None
+    return get_user_by_id(user_id)
+
+
+def build_transaction_row(row):
+    return {
+        "id": row["id"],
+        "source": row["source"],
+        "amount": row["amount"],
+        "date": row["date"],
+        "type": row["type"],
+        "category": row["category"],
+    }
+
+
+def get_transactions(user_id):
+    rows = query_db(
+        "SELECT * FROM transactions WHERE user_id = ? ORDER BY date DESC, id DESC",
+        (user_id,),
+    )
+    return [build_transaction_row(row) for row in rows]
+
+
+def get_analytics(transactions, starting_balance=0):
+    total_income = sum(tx["amount"] for tx in transactions if tx["type"] == "income")
+    total_expense = sum(tx["amount"] for tx in transactions if tx["type"] == "expense")
+    incomes = len({tx["source"] for tx in transactions if tx["type"] == "income"})
+    expenses = len({tx["source"] for tx in transactions if tx["type"] == "expense"})
+
+    category_map = {}
+    monthly_map = {}
+    for tx in reversed(transactions):
+        category_map[tx["category"]] = category_map.get(tx["category"], 0) + tx["amount"]
+        month_key = tx["date"][:7]
+        monthly_map.setdefault(month_key, {"income": 0, "expense": 0})
+        monthly_map[month_key]["income" if tx["type"] == "income" else "expense"] += tx["amount"]
+
+    dates = sorted({tx["date"] for tx in transactions})
+    balance = starting_balance
+    daily_balance = []
+    for day in dates:
+        for tx in transactions:
+            if tx["date"] == day:
+                balance += tx["amount"] if tx["type"] == "income" else -tx["amount"]
+        daily_balance.append(round(balance, 2))
+
+    sorted_months = sorted(monthly_map.keys())
+    month_labels = sorted_months[-6:] if len(sorted_months) > 6 else sorted_months
+    month_income = [monthly_map[m]["income"] for m in month_labels]
+    month_expense = [monthly_map[m]["expense"] for m in month_labels]
+
+    top_categories = sorted(category_map.items(), key=lambda x: x[1], reverse=True)[:5]
+
+    return {
+        "total_income": round(total_income, 2),
+        "total_expense": round(total_expense, 2),
+        "balance": round(starting_balance + total_income - total_expense, 2),
+        "unique_income_sources": incomes,
+        "unique_expense_sources": expenses,
+        "category_labels": list(category_map.keys()),
+        "category_values": [round(category_map[k], 2) for k in category_map.keys()],
+        "daily_labels": dates,
+        "daily_balance": daily_balance,
+        "month_labels": month_labels,
+        "month_income": month_income,
+        "month_expense": month_expense,
+        "top_categories": top_categories,
+    }
+
+
+@app.route("/")
+def index():
+    if get_current_user():
+        return redirect(url_for("dashboard"))
+    return render_template("index.html")
+
+
+@app.route("/login", methods=["GET"])
+def login_page():
+    if get_current_user():
+        return redirect(url_for("dashboard"))
+    return render_template("login.html")
+
+
+@app.route("/register", methods=["GET"])
+def register_page():
+    if get_current_user():
+        return redirect(url_for("dashboard"))
+    return render_template("register.html")
+
+
+@app.route("/register", methods=["POST"])
+def register():
+    username = request.form.get("username", "").strip()
+    password = request.form.get("password", "").strip()
+    if not username or not password:
+        flash("Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.", "error")
+        return redirect(url_for("register_page"))
+    if get_user_by_username(username):
+        flash("Tên người dùng đã tồn tại.", "error")
+        return redirect(url_for("register_page"))
+
+    db = get_db()
+    password_hash = generate_password_hash(password)
+    db.execute(
+        "INSERT INTO users (username, password, starting_balance) VALUES (?, ?, ?)"
+        , (username, password_hash, 0.0)
+    )
+    db.commit()
+    flash("Đăng ký thành công! Bạn có thể đăng nhập ngay.", "success")
+    return redirect(url_for("index"))
+
+
+@app.route("/login", methods=["POST"])
+def login():
+    username = request.form.get("username", "").strip()
+    password = request.form.get("password", "").strip()
+    user = get_user_by_username(username)
+    if not user or not check_password_hash(user["password"], password):
+        flash("Tên đăng nhập hoặc mật khẩu không đúng.", "error")
+        return redirect(url_for("index"))
+
+    session["user_id"] = user["id"]
+    return redirect(url_for("dashboard"))
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    flash("Bạn đã đăng xuất.", "success")
+    return redirect(url_for("index"))
+
+
+@app.route("/dashboard")
+def dashboard():
+    user = get_current_user()
+    if not user:
+        return redirect(url_for("index"))
+
+    transactions = get_transactions(user["id"])
+    analytics = get_analytics(transactions, starting_balance=user["starting_balance"])
+    return render_template(
+        "dashboard.html",
+        user=user,
+        transactions=transactions,
+        analytics=analytics,
+        current_date=datetime.now().strftime('%Y-%m-%d'),
+        transactions_json=json.dumps(transactions),
+    )
+
+
+@app.route("/transaction/add", methods=["POST"])
+def add_transaction():
+    user = get_current_user()
+    if not user:
+        return redirect(url_for("index"))
+
+    source = request.form.get("source", "").strip() or "Không rõ"
+    amount = request.form.get("amount", "0").strip()
+    date_value = request.form.get("date", datetime.now().strftime("%Y-%m-%d"))
+    tx_type = request.form.get("type", "expense")
+    category = request.form.get("category", "Other").strip() or "Other"
+
+    try:
+        amount = abs(float(amount))
+    except ValueError:
+        flash("Số tiền không hợp lệ.", "error")
+        return redirect(url_for("dashboard"))
+
+    db = get_db()
+    db.execute(
+        "INSERT INTO transactions (user_id, source, amount, date, type, category) VALUES (?, ?, ?, ?, ?, ?)",
+        (user["id"], source, amount, date_value, tx_type, category),
+    )
+    db.commit()
+    flash("Đã thêm giao dịch mới.", "success")
+    return redirect(url_for("dashboard"))
+
+
+@app.route("/transaction/delete/<int:transaction_id>", methods=["POST"])
+def delete_transaction(transaction_id):
+    user = get_current_user()
+    if not user:
+        return redirect(url_for("index"))
+
+    db = get_db()
+    db.execute(
+        "DELETE FROM transactions WHERE id = ? AND user_id = ?",
+        (transaction_id, user["id"]),
+    )
+    db.commit()
+    flash("Đã xóa giao dịch.", "success")
+    return redirect(url_for("dashboard"))
+
+
+@app.route("/transaction/edit/<int:transaction_id>", methods=["GET", "POST"])
+def edit_transaction(transaction_id):
+    user = get_current_user()
+    if not user:
+        return redirect(url_for("index"))
+
+    db = get_db()
+    transaction = query_db(
+        "SELECT * FROM transactions WHERE id = ? AND user_id = ?",
+        (transaction_id, user["id"]), one=True,
+    )
+    if not transaction:
+        flash("Giao dịch không tìm thấy.", "error")
+        return redirect(url_for("dashboard"))
+
+    if request.method == "POST":
+        source = request.form.get("source", "").strip() or "Không rõ"
+        amount = request.form.get("amount", "0").strip()
+        date_value = request.form.get("date", transaction["date"])
+        tx_type = request.form.get("type", transaction["type"])
+        category = request.form.get("category", transaction["category"]).strip() or "Other"
+        try:
+            amount = abs(float(amount))
+        except ValueError:
+            flash("Số tiền không hợp lệ.", "error")
+            return redirect(url_for("edit_transaction", transaction_id=transaction_id))
+
+        db.execute(
+            "UPDATE transactions SET source = ?, amount = ?, date = ?, type = ?, category = ? WHERE id = ? AND user_id = ?",
+            (source, amount, date_value, tx_type, category, transaction_id, user["id"]),
+        )
+        db.commit()
+        flash("Đã cập nhật giao dịch.", "success")
+        return redirect(url_for("dashboard"))
+
+    return render_template("edit.html", transaction=transaction)
+
+
+@app.route("/settings/balance", methods=["POST"])
+def update_balance():
+    user = get_current_user()
+    if not user:
+        return redirect(url_for("index"))
+
+    balance_value = request.form.get("starting_balance", "0").strip()
+    try:
+        balance_value = float(balance_value)
+    except ValueError:
+        flash("Số dư không hợp lệ.", "error")
+        return redirect(url_for("dashboard"))
+
+    db = get_db()
+    db.execute(
+        "UPDATE users SET starting_balance = ? WHERE id = ?",
+        (balance_value, user["id"]),
+    )
+    db.commit()
+    flash("Đã cập nhật số dư ban đầu.", "success")
+    return redirect(url_for("dashboard"))
+
+
+if __name__ == "__main__":
+    app.run(debug=True, port=5000)
