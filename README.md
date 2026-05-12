@@ -20,6 +20,13 @@ https://github.com/vuvangiang2006/expense-tracekr.git
 
 Render will build the static site from `index.html` and publish only the generated `_site` folder. After setup, every push to `main` deploys automatically.
 
+If you created a Render **Web Service** instead of a **Blueprint/Static Site**, use these settings:
+
+- Build Command: `pip install -r requirements.txt`
+- Start Command: `gunicorn app:app`
+
+Do not use `python app.py` on Render, because that starts Flask's development server.
+
 ### GitHub Pages
 
 GitHub Actions also deploys the app to:
