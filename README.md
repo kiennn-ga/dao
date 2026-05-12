@@ -1,10 +1,28 @@
 # Expense Tracker
 
-Static expense tracker that runs directly in the browser. The live site is deployed with GitHub Pages, so you do not need to run Flask locally for normal use.
+Static expense tracker that runs directly in the browser. The live site can be deployed with Render or GitHub Pages, so you do not need to run Flask locally for normal use.
 
 ## Live site
 
-After pushing to `main`, GitHub Actions deploys the app to:
+### Render
+
+The repository includes `render.yaml` for Render Blueprint deploys.
+
+1. Open the Render Dashboard.
+2. Click **New > Blueprint**.
+3. Connect this repository:
+
+```text
+https://github.com/vuvangiang2006/expense-tracekr.git
+```
+
+4. Select the `main` branch and approve the Blueprint.
+
+Render will build the static site from `index.html` and publish only the generated `_site` folder. After setup, every push to `main` deploys automatically.
+
+### GitHub Pages
+
+GitHub Actions also deploys the app to:
 
 ```text
 https://vuvangiang2006.github.io/expense-tracekr/
