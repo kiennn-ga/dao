@@ -1,26 +1,27 @@
 # Expense Tracker
 
-Flask-based expense tracker with user authentication, transaction CRUD, analytics, and theme toggle.
+Static expense tracker that runs directly in the browser. The live site is deployed with GitHub Pages, so you do not need to run Flask locally for normal use.
 
-## Run locally
+## Live site
 
-1. Create a virtual environment:
+After pushing to `main`, GitHub Actions deploys the app to:
 
-```bash
-python -m venv .venv
-.\.venv\Scripts\activate
+```text
+https://vuvangiang2006.github.io/expense-tracekr/
 ```
 
-2. Install dependencies:
+If this is the first deploy, open the repository on GitHub, go to **Settings > Pages**, and set **Source** to **GitHub Actions**.
+
+## How it works
+
+- `index.html` is the production app for GitHub Pages.
+- Data is saved in the browser with `localStorage`.
+- `app.py` and `templates/` are kept only for the older Flask version.
+
+## Optional local preview
+
+You can open `index.html` directly in a browser, or run a simple static server:
 
 ```bash
-pip install -r requirements.txt
+python -m http.server 8000
 ```
-
-3. Start the app:
-
-```bash
-python app.py
-```
-
-4. Open `http://127.0.0.1:5000` in your browser.
