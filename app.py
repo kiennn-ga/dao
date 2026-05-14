@@ -350,6 +350,131 @@ def update_balance():
     return redirect(url_for("dashboard"))
 
 
+@app.route("/investment-simulator")
+def investment_simulator():
+    user = get_current_user()
+    if not user:
+        return redirect(url_for("index"))
+    return render_template("investment_simulator.html", user=user)
+
+
+@app.route("/api/investment-calc", methods=["POST"])
+def calculate_investment():
+    user = get_current_user()
+    if not user:
+        return {"error": "Unauthorized"}, 401
+
+    data = request.get_json()
+    try:
+        initial_amount = float(data.get("initial_amount", 0))
+        annual_rate = float(data.get("annual_rate", 0)) / 100
+        years = int(data.get("years", 1))
+        compound_frequency = int(data.get("compound_frequency", 12))
+        investment_type = data.get("investment_type", "Stock")
+        
+        # Portfolio-specific parameters
+        portfolio_ratio = int(data.get("portfolio_ratio", 40)) if investment_type == "Danh mục cổ phiếu" else None
+
+        if initial_amount <= 0 or years <= 0 or annual_rate < 0:
+            return {"error": "Dữ liệu không hợp lệ"}, 400
+
+        # Standard compound interest calculation
+        if investment_type != "Danh mục cổ phiếu":
+            months_data = []
+            yearly_data = []
+
+            for month in range(years * 12 + 1):
+                amount = initial_amount * ((1 + annual_rate / compound_frequency) ** (compound_frequency * month / 12))
+                months_data.append({"month": month, "amount": round(amount, 2)})
+
+            for year in range(years + 1):
+                amount = initial_amount * ((1 + annual_rate / compound_frequency) ** (compound_frequency * year))
+                yearly_data.append({"year": year, "amount": round(amount, 2)})
+
+            final_amount = initial_amount * ((1 + annual_rate / compound_frequency) ** (compound_frequency * years))
+            profit = final_amount - initial_amount
+            roi_percent = (profit / initial_amount * 100) if initial_amount > 0 else 0
+
+            return {
+                "initial_amount": round(initial_amount, 2),
+                "final_amount": round(final_amount, 2),
+                "profit": round(profit, 2),
+                "roi_percent": round(roi_percent, 2),
+                "annual_rate": float(data.get("annual_rate", 0)),
+                "years": years,
+                "investment_type": investment_type,
+                "months_data": months_data,
+                "yearly_data": yearly_data,
+            }
+        
+        # Portfolio calculation: 30-50% monthly investment into 5 stocks
+        else:
+            import random
+            random.seed(hash(user["id"]) % (10**8))  # Consistent randomization per user
+            
+            # Stock portfolio with 5 different stocks
+            stocks = [
+                {"name": "Tech Stock", "growth": random.uniform(0.15, 0.20)},
+                {"name": "Finance Stock", "growth": random.uniform(0.15, 0.20)},
+                {"name": "Energy Stock", "growth": random.uniform(0.15, 0.20)},
+                {"name": "Healthcare Stock", "growth": random.uniform(0.15, 0.20)},
+                {"name": "Consumer Stock", "growth": random.uniform(0.15, 0.20)},
+            ]
+            
+            # Calculate total investment over the first 5 years
+            monthly_investment = initial_amount / 60  # Spread over 5 years (60 months)
+            monthly_contribution = initial_amount * (portfolio_ratio / 100)
+            
+            portfolio_values = {stock["name"]: 0 for stock in stocks}
+            months_data = []
+            yearly_data = []
+            
+            total_months = max(years, 5) * 12  # At least calculate for years requested or 5 years min
+            
+            for month in range(total_months + 1):
+                # During first 5 years, add monthly contributions
+                if month <= 60:
+                    monthly_add = monthly_contribution / 5  # Divide equally among 5 stocks
+                    for stock in stocks:
+                        portfolio_values[stock["name"]] += monthly_add
+                
+                # Apply monthly growth (annual growth / 12)
+                total_value = 0
+                for stock in stocks:
+                    monthly_growth = (1 + stock["growth"]) ** (1/12)
+                    portfolio_values[stock["name"]] *= monthly_growth
+                    total_value += portfolio_values[stock["name"]]
+                
+                months_data.append({"month": month, "amount": round(total_value, 2)})
+                
+                # Record yearly data
+                if month % 12 == 0:
+                    yearly_data.append({"year": month // 12, "amount": round(total_value, 2)})
+            
+            # Calculate final amount at requested years
+            final_month = min(years * 12, len(months_data) - 1)
+            final_amount = months_data[final_month]["amount"]
+            
+            profit = final_amount - (initial_amount * (portfolio_ratio / 100) * min(years, 5))
+            roi_percent = (profit / (initial_amount * (portfolio_ratio / 100) * min(years, 5)) * 100) if initial_amount > 0 else 0
+
+            return {
+                "initial_amount": round(initial_amount, 2),
+                "final_amount": round(final_amount, 2),
+                "profit": round(profit, 2),
+                "roi_percent": round(roi_percent, 2),
+                "annual_rate": float(data.get("annual_rate", 0)),
+                "years": years,
+                "investment_type": investment_type,
+                "portfolio_ratio": portfolio_ratio,
+                "stocks": [{"name": s["name"], "growth": round(s["growth"] * 100, 2)} for s in stocks],
+                "months_data": months_data[:years*12+1] if years <= 30 else months_data,
+                "yearly_data": yearly_data[:years+1] if years <= 30 else yearly_data,
+            }
+    except (ValueError, TypeError) as e:
+        return {"error": "Dữ liệu không hợp lệ"}, 400
+
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     debug = os.environ.get("FLASK_DEBUG", "").lower() in {"1", "true", "yes"}

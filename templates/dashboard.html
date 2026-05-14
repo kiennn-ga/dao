@@ -18,7 +18,7 @@
     </div>
   </section>
 
-  <section class="grid gap-4 lg:grid-cols-3">
+  <section class="grid gap-4 lg:grid-cols-4">
     <article class="rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-sm transition hover:-translate-y-1">
       <p class="text-sm uppercase tracking-[0.3em] text-slate-500">Thu nhập</p>
       <p class="mt-4 text-4xl font-semibold text-income">${{ analytics.total_income }}</p>
@@ -34,6 +34,13 @@
       <p class="mt-4 text-4xl font-semibold text-slate-100">{{ analytics.unique_income_sources }} / {{ analytics.unique_expense_sources }}</p>
       <p class="mt-2 text-slate-400">Số nguồn riêng biệt đã nhập.</p>
     </article>
+    <a href="{{ url_for('investment_simulator') }}" class="rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-900 to-slate-800 p-6 shadow-sm transition hover:-translate-y-1 hover:border-brand flex flex-col justify-between">
+      <div>
+        <p class="text-sm uppercase tracking-[0.3em] text-brand">💰 Mới</p>
+        <p class="mt-4 text-2xl font-semibold text-slate-100">Mô phỏng Đầu tư</p>
+      </div>
+      <p class="mt-2 text-slate-400">Dự báo lợi nhuận với lãi suất kép.</p>
+    </a>
   </section>
 
   <section class="grid gap-6 xl:grid-cols-[1.4fr_0.6fr]">

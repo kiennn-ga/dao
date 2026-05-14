@@ -1,0 +1,481 @@
+{% extends "base.html" %}
+{% block title %}Mô phỏng Đầu tư · Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+  <section class="rounded-3xl border border-slate-800 bg-slate-900 p-8 shadow-glow">
+    <div>
+      <p class="text-sm uppercase tracking-[0.3em] text-slate-400">Investment Simulator</p>
+      <h1 class="mt-3 text-4xl font-semibold">Mô phỏng Tăng trưởng Đầu tư</h1>
+      <p class="mt-2 text-slate-400">Dự báo lợi nhuận đầu tư của bạn với các tỷ lệ khác nhau. Công thức lãi suất kép (Compound Interest).</p>
+    </div>
+  </section>
+
+  <div class="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+    <!-- Input Section -->
+    <section class="rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-sm">
+      <h2 class="text-xl font-semibold mb-6">Thiết lập Mô phỏng</h2>
+      
+      <form id="investmentForm" class="space-y-5">
+        <div>
+          <label class="block text-sm font-medium text-slate-300 mb-2">
+            Số tiền đầu tư ban đầu ($)
+          </label>
+          <input 
+            type="number" 
+            id="initialAmount" 
+            name="initial_amount" 
+            step="0.01" 
+            min="1" 
+            value="10000" 
+            class="w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-slate-100 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+            placeholder="10000"
+          />
+          <p class="mt-1 text-xs text-slate-500">Số tiền bạn muốn đầu tư</p>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-300 mb-2">
+            Tỷ lệ lợi nhuận hàng năm (%)
+          </label>
+          <div class="flex gap-2">
+            <input 
+              type="range" 
+              id="annualRateSlider" 
+              name="annual_rate_slider" 
+              min="0" 
+              max="50" 
+              step="0.5" 
+              value="8" 
+              class="flex-1 h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer"
+            />
+            <input 
+              type="number" 
+              id="annualRate" 
+              name="annual_rate" 
+              step="0.1" 
+              min="0" 
+              max="100" 
+              value="8" 
+              class="w-20 rounded-2xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 text-center outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+            />
+          </div>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <button type="button" class="rate-preset px-3 py-1 rounded-lg bg-slate-800 text-slate-300 text-sm hover:bg-slate-700" data-rate="3">Tiền gửi (3%)</button>
+            <button type="button" class="rate-preset px-3 py-1 rounded-lg bg-slate-800 text-slate-300 text-sm hover:bg-slate-700" data-rate="5">Trái phiếu (5%)</button>
+            <button type="button" class="rate-preset px-3 py-1 rounded-lg bg-slate-800 text-slate-300 text-sm hover:bg-slate-700" data-rate="8">Cổ phiếu (8%)</button>
+            <button type="button" class="rate-preset px-3 py-1 rounded-lg bg-slate-800 text-slate-300 text-sm hover:bg-slate-700" data-rate="12">Startup (12%)</button>
+          </div>
+          <p class="mt-1 text-xs text-slate-500">Mức lợi nhuận hàng năm dự kiến</p>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-300 mb-2">
+            Thời gian đầu tư (năm)
+          </label>
+          <input 
+            type="number" 
+            id="years" 
+            name="years" 
+            step="1" 
+            min="1" 
+            max="50" 
+            value="10" 
+            class="w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-slate-100 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+            placeholder="10"
+          />
+          <p class="mt-1 text-xs text-slate-500">Số năm bạn muốn giữ đầu tư</p>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-300 mb-2">
+            Loại hình đầu tư
+          </label>
+          <select 
+            id="investmentType" 
+            name="investment_type" 
+            class="w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-slate-100 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+          >
+            <option value="Tiền gửi tiết kiệm">Tiền gửi tiết kiệm</option>
+            <option value="Trái phiếu">Trái phiếu</option>
+            <option value="Cổ phiếu">Cổ phiếu</option>
+            <option value="Quỹ chỉ số">Quỹ chỉ số (ETF)</option>
+            <option value="Crypto">Crypto</option>
+            <option value="Bất động sản">Bất động sản</option>
+            <option value="Startup">Startup/VC</option>
+            <option value="Danh mục cổ phiếu">Danh mục cổ phiếu (5 mã)</option>
+          </select>
+          <p class="mt-1 text-xs text-slate-500">Danh mục đầu tư bạn chọn</p>
+        </div>
+
+        <div id="portfolioSection" class="hidden">
+          <label class="block text-sm font-medium text-slate-300 mb-2">
+            Tỷ lệ đầu tư hàng tháng (%)
+          </label>
+          <div class="flex gap-2">
+            <input 
+              type="range" 
+              id="portfolioRatio" 
+              name="portfolio_ratio" 
+              min="30" 
+              max="50" 
+              step="1" 
+              value="40" 
+              class="flex-1 h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer"
+            />
+            <input 
+              type="number" 
+              id="portfolioRatioValue" 
+              name="portfolio_ratio_value" 
+              step="1" 
+              min="30" 
+              max="50" 
+              value="40" 
+              class="w-20 rounded-2xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 text-center outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+            />
+            <span class="text-slate-400">%</span>
+          </div>
+          <p class="mt-1 text-xs text-slate-500">Phần trăm doanh thu hàng tháng để đầu tư</p>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-300 mb-2">
+            Tần suất gộp lãi suất
+          </label>
+          <select 
+            id="compoundFrequency" 
+            name="compound_frequency" 
+            class="w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-slate-100 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+          >
+            <option value="1">Hàng năm</option>
+            <option value="2">Nửa năm</option>
+            <option value="4">Hàng quý</option>
+            <option value="12" selected>Hàng tháng</option>
+            <option value="365">Hàng ngày</option>
+          </select>
+          <p class="mt-1 text-xs text-slate-500">Tần suất tính lãi suất lên vốn</p>
+        </div>
+
+        <button 
+          type="button"
+          id="calculateBtn" 
+          class="w-full rounded-2xl bg-brand px-6 py-3 font-semibold text-slate-950 transition hover:bg-brand/90"
+        >
+          Tính toán ngay
+        </button>
+      </form>
+    </section>
+
+    <!-- Results Section -->
+    <section id="resultsSection" class="rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-sm hidden">
+      <h2 class="text-xl font-semibold mb-6">Kết quả</h2>
+      
+      <div class="space-y-4">
+        <div class="rounded-2xl bg-slate-950 p-4">
+          <p class="text-xs uppercase tracking-[0.3em] text-slate-500">Số tiền ban đầu</p>
+          <p class="mt-2 text-2xl font-semibold text-slate-100">$<span id="resultInitial">0.00</span></p>
+        </div>
+
+        <div class="rounded-2xl bg-slate-950 p-4">
+          <p class="text-xs uppercase tracking-[0.3em] text-slate-500">Số tiền cuối cùng</p>
+          <p class="mt-2 text-2xl font-semibold text-brand">$<span id="resultFinal">0.00</span></p>
+        </div>
+
+        <div class="rounded-2xl bg-slate-950 p-4">
+          <p class="text-xs uppercase tracking-[0.3em] text-slate-500">Lợi nhuận</p>
+          <p class="mt-2 text-2xl font-semibold text-income">$<span id="resultProfit">0.00</span></p>
+        </div>
+
+        <div class="rounded-2xl bg-slate-950 p-4">
+          <p class="text-xs uppercase tracking-[0.3em] text-slate-500">Lợi nhuận (%)</p>
+          <p class="mt-2 text-2xl font-semibold text-slate-100"><span id="resultROI">0.00</span>%</p>
+        </div>
+
+        <div class="rounded-2xl bg-slate-950 p-4">
+          <p class="text-xs uppercase tracking-[0.3em] text-slate-500">Loại hình</p>
+          <p class="mt-2 text-sm font-semibold text-slate-200"><span id="resultType">-</span></p>
+        </div>
+
+        <div id="portfolioDetails" class="hidden">
+          <div class="rounded-2xl bg-slate-950 p-4">
+            <p class="text-xs uppercase tracking-[0.3em] text-slate-500 mb-3">Danh mục cổ phiếu (5 mã)</p>
+            <div id="stocksList" class="space-y-2 text-sm"></div>
+          </div>
+
+          <div class="rounded-2xl bg-slate-950 p-4 mt-4">
+            <p class="text-xs uppercase tracking-[0.3em] text-slate-500 mb-3">Giá trị tại các kỳ hạn</p>
+            <div id="projectionsList" class="space-y-2 text-sm"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Chart Section -->
+  <section id="chartSection" class="rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-sm hidden">
+    <h2 class="text-xl font-semibold mb-6">Biểu đồ Tăng trưởng</h2>
+    
+    <div class="grid gap-6 lg:grid-cols-2">
+      <div class="rounded-2xl bg-slate-950 p-4">
+        <canvas id="monthlyChart" height="100"></canvas>
+      </div>
+      <div class="rounded-2xl bg-slate-950 p-4">
+        <canvas id="yearlyChart" height="100"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- Info Section -->
+  <section class="rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-sm">
+    <h2 class="text-xl font-semibold mb-4">Hướng dẫn sử dụng</h2>
+    <div class="space-y-3 text-slate-400 text-sm">
+      <p>📊 <strong>Công thức tính:</strong> A = P × (1 + r/n)^(nt)</p>
+      <p>• A = Số tiền cuối cùng | P = Số tiền ban đầu</p>
+      <p>• r = Tỷ lệ lợi nhuận hàng năm | n = Tần suất gộp lãi | t = Thời gian (năm)</p>
+      
+      <hr class="border-slate-700 my-3" />
+      
+      <p><strong>💡 Mô phỏng Danh mục Cổ phiếu:</strong></p>
+      <ul class="list-disc list-inside space-y-1 text-slate-400">
+        <li>Chọn tỷ lệ đầu tư từ 30% đến 50% của doanh thu hàng tháng</li>
+        <li>Số tiền được chia đều vào 5 mã cổ phiếu khác nhau</li>
+        <li>Mỗi cổ phiếu có tức lợi suất 15-20%/năm</li>
+        <li>Tính toán giá trị sau 10, 20, 30 năm</li>
+        <li>Khoảng thời gian đầu tư trong 5 năm đầu, sau đó tiếp tục tăng trưởng</li>
+      </ul>
+      
+      <hr class="border-slate-700 my-3" />
+      
+      <p><strong>💡 Mẹo chung:</strong></p>
+      <ul class="list-disc list-inside space-y-1 text-slate-400">
+        <li>Để so sánh các kịch bản, hãy thay đổi tỷ lệ lợi nhuận</li>
+        <li>Lãi suất kép giúp tiền tăng nhanh hơn theo thời gian</li>
+        <li>Thời gian dài hơn = kết quả tốt hơn với lãi suất kép</li>
+        <li>Các loại đầu tư khác nhau có mức lợi nhuận và rủi ro khác nhau</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  let monthlyChartInstance = null;
+  let yearlyChartInstance = null;
+
+  // Sync slider and input
+  document.getElementById('annualRateSlider').addEventListener('input', (e) => {
+    document.getElementById('annualRate').value = e.target.value;
+  });
+
+  document.getElementById('annualRate').addEventListener('input', (e) => {
+    document.getElementById('annualRateSlider').value = e.target.value;
+  });
+
+  // Portfolio ratio sync
+  document.getElementById('portfolioRatio').addEventListener('input', (e) => {
+    document.getElementById('portfolioRatioValue').value = e.target.value;
+  });
+
+  document.getElementById('portfolioRatioValue').addEventListener('input', (e) => {
+    document.getElementById('portfolioRatio').value = e.target.value;
+  });
+
+  // Show/hide portfolio section based on investment type
+  document.getElementById('investmentType').addEventListener('change', (e) => {
+    const portfolioSection = document.getElementById('portfolioSection');
+    if (e.target.value === 'Danh mục cổ phiếu') {
+      portfolioSection.classList.remove('hidden');
+    } else {
+      portfolioSection.classList.add('hidden');
+    }
+  });
+
+  // Rate presets
+  document.querySelectorAll('.rate-preset').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const rate = btn.getAttribute('data-rate');
+      document.getElementById('annualRate').value = rate;
+      document.getElementById('annualRateSlider').value = rate;
+    });
+  });
+
+  // Calculate investment
+  document.getElementById('calculateBtn').addEventListener('click', async () => {
+    const investmentType = document.getElementById('investmentType').value;
+    
+    const formData = {
+      initial_amount: parseFloat(document.getElementById('initialAmount').value),
+      annual_rate: parseFloat(document.getElementById('annualRate').value),
+      years: parseInt(document.getElementById('years').value),
+      investment_type: investmentType,
+      compound_frequency: parseInt(document.getElementById('compoundFrequency').value),
+    };
+
+    // Add portfolio-specific data if portfolio type is selected
+    if (investmentType === 'Danh mục cổ phiếu') {
+      formData.portfolio_ratio = parseInt(document.getElementById('portfolioRatioValue').value);
+    }
+
+    try {
+      const response = await fetch('/api/investment-calc', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+
+      if (!response.ok) {
+        throw new Error('Tính toán thất bại');
+      }
+
+      const result = await response.json();
+
+      // Update results
+      document.getElementById('resultInitial').textContent = result.initial_amount.toLocaleString('vi-VN', { minimumFractionDigits: 2 });
+      document.getElementById('resultFinal').textContent = result.final_amount.toLocaleString('vi-VN', { minimumFractionDigits: 2 });
+      document.getElementById('resultProfit').textContent = result.profit.toLocaleString('vi-VN', { minimumFractionDigits: 2 });
+      document.getElementById('resultROI').textContent = result.roi_percent.toFixed(2);
+      document.getElementById('resultType').textContent = result.investment_type;
+
+      // Show portfolio details if portfolio type
+      const portfolioDetails = document.getElementById('portfolioDetails');
+      if (investmentType === 'Danh mục cổ phiếu' && result.stocks) {
+        portfolioDetails.classList.remove('hidden');
+        
+        // Display stocks
+        const stocksList = document.getElementById('stocksList');
+        stocksList.innerHTML = result.stocks.map((stock, i) => `
+          <div class="flex items-center justify-between p-2 rounded-lg bg-slate-900">
+            <span class="text-slate-300">${i+1}. ${stock.name}</span>
+            <span class="text-brand font-semibold">${stock.growth}%/năm</span>
+          </div>
+        `).join('');
+
+        // Calculate projections at 10, 20, 30 years
+        const projections = [10, 20, 30].map(year => {
+          const yearData = result.yearly_data.find(d => d.year === year);
+          const amount = yearData ? yearData.amount : (result.yearly_data[result.yearly_data.length - 1]?.amount || result.final_amount);
+          return { year, amount };
+        });
+
+        const projectionsList = document.getElementById('projectionsList');
+        projectionsList.innerHTML = projections.map(proj => `
+          <div class="flex items-center justify-between p-2 rounded-lg bg-slate-900">
+            <span class="text-slate-300">${proj.year} năm</span>
+            <span class="text-income font-semibold">$${proj.amount.toLocaleString('vi-VN', { minimumFractionDigits: 2 })}</span>
+          </div>
+        `).join('');
+      } else {
+        portfolioDetails.classList.add('hidden');
+      }
+
+      // Show sections
+      document.getElementById('resultsSection').classList.remove('hidden');
+      document.getElementById('chartSection').classList.remove('hidden');
+
+      // Update charts
+      updateCharts(result);
+    } catch (error) {
+      alert('Lỗi: ' + error.message);
+    }
+  });
+
+  function updateCharts(data) {
+    // Monthly chart
+    const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+    
+    if (monthlyChartInstance) {
+      monthlyChartInstance.destroy();
+    }
+
+    // Limit displayed months for readability
+    const displayMonths = data.months_data.slice(0, Math.min(data.months_data.length, 360)); // Show up to 30 years
+    const monthLabels = displayMonths.map((d, i) => {
+      if (i % 12 === 0) return `T${i}`;
+      return '';
+    });
+
+    monthlyChartInstance = new Chart(monthlyCtx, {
+      type: 'line',
+      data: {
+        labels: monthLabels,
+        datasets: [{
+          label: 'Giá trị đầu tư',
+          data: displayMonths.map(d => d.amount),
+          borderColor: '#38bdf8',
+          backgroundColor: 'rgba(56, 189, 248, 0.1)',
+          borderWidth: 2,
+          fill: true,
+          tension: 0.4,
+          pointRadius: 0,
+          pointHoverRadius: 6,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: true, labels: { color: '#94a3b8' } }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { color: '#94a3b8' },
+            grid: { color: '#1e293b' }
+          },
+          x: {
+            ticks: { color: '#94a3b8' },
+            grid: { color: '#1e293b' }
+          }
+        }
+      }
+    });
+
+    // Yearly chart
+    const yearlyCtx = document.getElementById('yearlyChart').getContext('2d');
+    
+    if (yearlyChartInstance) {
+      yearlyChartInstance.destroy();
+    }
+
+    const displayYearly = data.yearly_data.slice(0, Math.min(data.yearly_data.length, 31)); // Show up to 30 years
+
+    yearlyChartInstance = new Chart(yearlyCtx, {
+      type: 'bar',
+      data: {
+        labels: displayYearly.map(d => `Năm ${d.year}`),
+        datasets: [{
+          label: 'Giá trị đầu tư',
+          data: displayYearly.map(d => d.amount),
+          backgroundColor: '#22c55e',
+          borderColor: '#22c55e',
+          borderWidth: 1,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: true, labels: { color: '#94a3b8' } }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { color: '#94a3b8' },
+            grid: { color: '#1e293b' }
+          },
+          x: {
+            ticks: { color: '#94a3b8' },
+            grid: { color: '#1e293b' }
+          }
+        }
+      }
+    });
+  }
+
+  // Auto-calculate on page load
+  window.addEventListener('load', () => {
+    document.getElementById('calculateBtn').click();
+  });
+</script>
+{% endblock %}
